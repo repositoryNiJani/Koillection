@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  chooseKoiScale, chooseKoiVariety, effectiveTier, ensureKoiScales, ensureKoiVarieties, feed, grind, makeTrophy, tick, hatchEgg, makeFish,
-  KOI_RARITY_TIERS, KOI_SCALES, KOI_VARIETIES,
-  MAX_FISH, STARVE_MS, LARGE, MEALS_TO_GROW, GRIND_FOOD,
+  chooseKoiScale, chooseKoiVariety, effectiveTier, ensureKoiScales, ensureKoiVarieties, expectedGrindFood,
+  feed, grind, grindFoodFor, hatchEgg, koiScore, koiVariety, makeFish, makeTrophy, tick, tierForScore,
+  COLOR_POINTS, GRIND_FOOD_BY_TIER, GROUPS, GROUP_POINTS, KOI_RARITY_TIERS, KOI_SCALES, KOI_TIER_ODDS,
+  KOI_VARIETIES, MAX_FISH, MEALS_TO_GROW, RARITY_STEP, STARVE_MS, LARGE, TIER_MIN_SCORE,
 } from '../src/game/fish.js';
 import { DAY_MS } from '../src/game/time.js';
 
@@ -28,54 +29,106 @@ function feedN(state, id, n, now = T0) {
   return s;
 }
 
-test('koi varieties hatch at their displayed percentage chances', () => {
-  const totalChance = KOI_VARIETIES.reduce((sum, variety) => sum + variety.hatchChance, 0);
-  const tierChance = KOI_RARITY_TIERS.reduce((sum, tier) => sum + tier.chance, 0);
-  assert.ok(Math.abs(totalChance - 100) < 1e-8);
-  assert.ok(Math.abs(tierChance - 100) < 1e-8);
-  for (const tier of KOI_RARITY_TIERS) {
-    const members = KOI_VARIETIES.filter((variety) => variety.tierId === tier.id);
-    const memberChance = members.reduce((sum, variety) => sum + variety.hatchChance, 0);
-    assert.ok(members.length > 0, `${tier.name} has at least one koi variety`);
-    assert.ok(Math.abs(memberChance - tier.chance) < 1e-8, `${tier.name} odds add up to its tier chance`);
-  }
+test('variety rarity scores combine group, highest color, and bonus points', () => {
+  assert.equal(GROUPS.length, 12);
+  assert.equal(GROUP_POINTS.Kohaku, 0);
+  assert.equal(GROUP_POINTS['Taisho Sanshoku'], 1);
+  assert.deepEqual(COLOR_POINTS, {
+    White: 0, Red: 0, Black: 0, Charcoal: 0, 'Tea brown': 0, Yellow: 0,
+    Blue: 1, Gray: 1, Silver: 2, Gold: 2, Platinum: 3,
+  });
+  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'kujaku').colorPoints, 2);
+  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'platinum-ogon').colorPoints, 3);
+  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'kohaku').colorPoints, 0);
 
-  assert.equal(chooseKoiVariety(() => 0).id, KOI_VARIETIES[0].id);
-  assert.equal(chooseKoiVariety(() => 0.99999995).id, 'kumonryu');
-  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'kohaku').hatchChance, 14);
-  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'kumonryu').tierId, 'divine');
-  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'kumonryu').hatchChance, 0.005);
-  assert.equal(KOI_RARITY_TIERS.some((tier) => tier.id === 'eternal'), false);
+  const scores = {
+    kohaku: 0,
+    'taisho-sanshoku': 1,
+    asagi: 2,
+    shusui: 3,
+    koromo: 4,
+    kumonryu: 4,
+  };
+  for (const [id, score] of Object.entries(scores)) {
+    const variety = KOI_VARIETIES.find((item) => item.id === id);
+    assert.equal(variety.score, score, `${variety.type} variety score`);
+    assert.equal(variety.score, variety.groupPoints + variety.colorPoints + variety.bonus);
+  }
+  assert.ok(KOI_VARIETIES.every((variety) => GROUPS.includes(variety.group)));
+  assert.ok(KOI_VARIETIES.every((variety) => variety.tierId === tierForScore(variety.score).id));
+  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'kumonryu').bonus, 3);
+  assert.equal(KOI_VARIETIES.find((variety) => variety.id === 'karasugoi').bonus, 2);
+});
+
+test('variety hatch chances halve at each added variety score point', () => {
+  assert.equal(RARITY_STEP, 0.5);
+  const totalChance = KOI_VARIETIES.reduce((sum, variety) => sum + variety.hatchChance, 0);
+  assert.ok(Math.abs(totalChance - 100) < 1e-8);
+  const kohaku = KOI_VARIETIES.find((variety) => variety.id === 'kohaku');
+  const taisho = KOI_VARIETIES.find((variety) => variety.id === 'taisho-sanshoku');
+  assert.equal(taisho.hatchChance / kohaku.hatchChance, RARITY_STEP);
+  assert.equal(chooseKoiVariety(() => 0).id, 'kohaku');
+  assert.equal(chooseKoiVariety(() => 0.99999995).id, KOI_VARIETIES[KOI_VARIETIES.length - 1].id);
 
   const fish = freshState().fish[0];
   assert.ok(KOI_VARIETIES.some((variety) => variety.id === fish.varietyId));
 });
 
-test('existing fish and trophies receive a stable variety when upgraded', () => {
-  const oldState = {
-    userId: 'old-save',
-    fish: [{ id: 1, name: 'Mango', bornAt: T0 }],
-    trophies: [{ id: 2, name: 'Nori', retiredAt: T0 }],
-    graveyard: [],
-  };
-  const upgraded = ensureKoiVarieties(oldState);
-
-  assert.ok(KOI_VARIETIES.some((variety) => variety.id === upgraded.fish[0].varietyId));
-  assert.ok(KOI_VARIETIES.some((variety) => variety.id === upgraded.trophies[0].varietyId));
-  assert.equal(ensureKoiVarieties(oldState).fish[0].varietyId, upgraded.fish[0].varietyId);
-  assert.equal(oldState.fish[0].varietyId, undefined);
+test('tierForScore uses the configured rarity thresholds', () => {
+  assert.deepEqual(TIER_MIN_SCORE, { common: 0, rare: 2, epic: 3, legendary: 4, mythic: 5, divine: 6 });
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5, 6, 7].map((score) => tierForScore(score).id),
+    ['common', 'common', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'divine'],
+  );
 });
 
-test('koi scales have the expected weighted picks', () => {
+test('scale points change rarity without changing saved variety or scale IDs', () => {
+  assert.deepEqual(KOI_SCALES.map(({ id, chance, points }) => [id, chance, points]), [
+    ['normal', 78, 0], ['leather', 10, 1], ['mirror', 8, 1], ['gin-rin', 4, 3],
+  ]);
+  assert.equal(KOI_SCALES.find((scale) => scale.id === 'gin-rin').name, 'Kin Gin Rin');
+  assert.equal(koiScore({ varietyId: 'kohaku', scaleId: 'gin-rin' }), 3);
+  assert.equal(effectiveTier({ varietyId: 'kohaku', scaleId: 'gin-rin' }).id, 'epic');
+  assert.equal(effectiveTier({ varietyId: 'platinum-ogon', scaleId: 'gin-rin' }).id, 'divine');
+  assert.equal(effectiveTier({ varietyId: 'kin-showa', scaleId: 'normal' }).id, 'legendary');
+});
+
+test('existing fish, trophies, and graveyard entries keep their koi IDs', () => {
+  const oldState = {
+    version: 1,
+    userId: 'old-save',
+    fish: [{ id: 1, name: 'Mango', bornAt: T0, varietyId: 'kumonryu', scaleId: 'gin-rin' }],
+    trophies: [{ id: 2, name: 'Nori', retiredAt: T0, varietyId: 'platinum-ogon', scaleId: 'mirror' }],
+    graveyard: [{ id: 3, name: 'Sakura', diedAt: T0, varietyId: 'utsuri', scaleId: 'leather' }],
+  };
+  const upgraded = ensureKoiScales(ensureKoiVarieties(oldState));
+  assert.deepEqual(
+    [...upgraded.fish, ...upgraded.trophies, ...upgraded.graveyard].map(({ varietyId, scaleId }) => [varietyId, scaleId]),
+    [['kumonryu', 'gin-rin'], ['platinum-ogon', 'mirror'], ['utsuri', 'leather']],
+  );
+  assert.equal(upgraded.version, 1);
+  assert.equal(koiVariety('utsuri').id, 'utsuri');
+});
+
+test('tier hatch odds combine all varieties and scales', () => {
+  const expected = {
+    common: 62.59,
+    rare: 19.62,
+    epic: 11.46,
+    legendary: 4.65,
+    mythic: 1.24,
+    divine: 0.43,
+  };
+  assert.ok(Math.abs(Object.values(KOI_TIER_ODDS).reduce((sum, odds) => sum + odds, 0) - 100) < 1e-8);
+  for (const tier of KOI_RARITY_TIERS) {
+    assert.ok(Math.abs(KOI_TIER_ODDS[tier.id] - expected[tier.id]) < 0.01, `${tier.name} odds`);
+  }
+});
+
+test('koi scales hatch at their displayed percentage chances', () => {
   assert.equal(KOI_SCALES.reduce((sum, scale) => sum + scale.chance, 0), 100);
   assert.equal(chooseKoiScale(() => 0).id, KOI_SCALES[0].id);
   assert.equal(chooseKoiScale(() => 0.999999).id, KOI_SCALES[KOI_SCALES.length - 1].id);
-});
-
-test('scale bonuses adjust the effective tier and cap at divine', () => {
-  assert.equal(effectiveTier({ varietyId: 'kohaku', scaleId: 'gin-rin' }).id, 'rare');
-  assert.equal(effectiveTier({ varietyId: 'kumonryu', scaleId: 'gin-rin' }).id, 'divine');
-  assert.equal(effectiveTier({ varietyId: 'kohaku', scaleId: 'normal' }).id, 'common');
 });
 
 test('old fish, trophies, and graveyard entries get stable scales without mutation', () => {
@@ -138,6 +191,8 @@ function fullPondWithLarge() {
   s.fish = [];
   for (let i = 0; i < MAX_FISH; i++) s.fish.push(makeFish(s, T0, 2));
   s.fish[0].stage = LARGE;
+  s.fish[0].varietyId = 'kohaku';
+  s.fish[0].scaleId = 'normal';
   s.fish[0].reachedLargeAt = T0 + 5 * DAY_MS;
   return s;
 }
@@ -151,7 +206,7 @@ test('in a full pond a Large fish stays Large (no split)', () => {
   assert.equal(r.event.type, 'fed');
 });
 
-test('grinding gives uncommitted grind food, frees a slot, and only works in a full pond', () => {
+test('grinding gives rarity-based food and only works in a full pond', () => {
   const s = fullPondWithLarge();
   const id = s.fish[0].id;
 
@@ -161,9 +216,17 @@ test('grinding gives uncommitted grind food, frees a slot, and only works in a f
   const r = grind(s, id, T0);
   assert.equal(r.event.type, 'ground');
   assert.equal(r.state.fish.length, MAX_FISH - 1);
-  assert.equal(r.state.grindFood, GRIND_FOOD);
+  assert.equal(r.state.grindFood, GRIND_FOOD_BY_TIER.common);
   assert.equal(r.state.food, 0, 'grind food is separate from earned food');
   assert.equal(r.state.stats.ground, 1);
+  assert.equal(r.event.message, `${s.fish[0].name} was ground into 5 food. It spoils at the end of today, and it is not committed to GitHub.`);
+
+  const divine = fullPondWithLarge();
+  divine.fish[0].varietyId = 'platinum-ogon';
+  divine.fish[0].scaleId = 'gin-rin';
+  const divineGrind = grind(divine, divine.fish[0].id, T0);
+  assert.equal(grindFoodFor(divine.fish[0]), GRIND_FOOD_BY_TIER.divine);
+  assert.equal(divineGrind.state.grindFood, 30);
 
   // pond no longer full -> can't grind again
   const another = r.state.fish[0];
@@ -175,11 +238,12 @@ test('a slot freed by grinding lets another Large fish split when fed with grind
   let s = fullPondWithLarge();
   s.fish[1].stage = LARGE;
   const [a, b] = [s.fish[0].id, s.fish[1].id];
-  s = grind(s, a, T0).state; // 5 fish now, 2 grind food
+  s = grind(s, a, T0).state; // 5 fish now, 5 grind food
+  assert.equal(s.grindFood, GRIND_FOOD_BY_TIER.common);
   const r = feed(s, b, T0);
   assert.equal(r.event.type, 'split');
   assert.equal(r.state.fish.length, MAX_FISH);
-  assert.equal(r.state.grindFood, GRIND_FOOD - 1);
+  assert.equal(r.state.grindFood, GRIND_FOOD_BY_TIER.common - 1);
 });
 
 test('trophy removes the fish into the cold box and gives no food', () => {
@@ -240,10 +304,16 @@ test('leftover grind food spoils the next day and is used before earned food', (
   s = grind(s, s.fish[0].id, T0).state;
   s.food = 1;
   const eaten = feed(s, s.fish[1].id, T0).state;
-  assert.equal(eaten.grindFood, GRIND_FOOD - 1);
+  assert.equal(eaten.grindFood, GRIND_FOOD_BY_TIER.common - 1);
   assert.equal(eaten.food, 1, 'earned food untouched while grind food remains');
 
   const nextDay = tick({ ...s, grindFoodDay: '2026-11-25' }, T0 + DAY_MS + 3600000);
   assert.equal(nextDay.state.grindFood, 0);
   assert.equal(nextDay.state.food, 1, 'earned food does not spoil');
+});
+
+test('expected grind food is less than the meals needed to reach Large', () => {
+  const expected = expectedGrindFood();
+  assert.ok(Math.abs(expected - 7.22) < 0.01);
+  assert.ok(expected < MEALS_TO_GROW.reduce((sum, meals) => sum + meals, 0));
 });

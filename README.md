@@ -23,12 +23,15 @@ Node 18+ recommended.
 | Answers are checked by **running** your query and the reference query on the same data. Any query that returns the same result passes (column names don't matter; row order only matters when the question asks for an order). | `src/game/compare.js`, `db.js` |
 | Level 1-4 unlocks harder templates as your total correct answers grow (6 / 15 / 30). | `questions.js` |
 | 5 growth stages: Egg → Baby → Medium → Kid → Large (1 / 2 / 3 / 4 meals). | `fish.js` |
+| Koi hatch as one of 26 color varieties in 12 groups. Group, color, and scale points determine rarity, hatch odds, and grind food. Kin Gin Rin is a scale type, not a group. | `fish.js` |
 | You choose which fish eats each food. A fish not fed for **3 days dies**. | `fish.js` |
 | A fish reaching **Large** with room in the pond **splits**: it drops back to Baby and a new Egg appears. | `fish.js` |
-| Pond cap = **6 fish**. At the cap a Large fish stays Large and you choose: **Grind** (2 grind food, *not* committed, spoils at the end of the day, frees a slot) or **Trophy** (goes to the cold box, no food). | `fish.js` |
+| Pond cap = **6 fish**. At the cap a Large fish stays Large and you choose: **Grind** (5–30 food depending on rarity, *not* committed, spoils at the end of the day, frees a slot) or **Trophy** (goes to the cold box, no food). | `fish.js` |
 
-All the numbers (cap, hunger time, meals per stage, grind food, what a split produces) are constants at the top of
-`src/game/fish.js`.
+Game balance values (cap, hunger time, meals per stage, rarity points, grind food, and what a split produces) are
+constants in `src/game/fish.js`.
+
+Run `npm run odds` to print the calculated rarity odds and expected grind food.
 
 ### Add a new question type
 

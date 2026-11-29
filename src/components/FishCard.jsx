@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
-  STAGES, LARGE, MEALS_TO_GROW, GRIND_FOOD, effectiveTier, koiScale, koiVariety, msUntilStarve, STARVE_MS,
+  STAGES, LARGE, MEALS_TO_GROW, effectiveTier, formatHatchChance, grindFoodFor, koiScore, koiScale, koiVariety, msUntilStarve, STARVE_MS,
 } from '../game/fish.js';
 import { fmtDuration } from '../game/time.js';
 import { SPRITE_W, SPRITE_H } from './Pond.jsx';
@@ -52,7 +52,7 @@ export function Roster({ fish, selectedId, onSelect }) {
           <button
             className={`slot ${f.id === selectedId ? 'is-selected' : ''}`}
             aria-pressed={f.id === selectedId}
-            title={`${f.name}, ${f.stage === 0 ? '???' : `${koiVariety(f.varietyId).type}, ${koiScale(f.scaleId).name}, ${effectiveTier(f).name}`}`}
+            title={`${f.name}, ${f.stage === 0 ? '???' : `${koiVariety(f.varietyId).type}, ${koiScale(f.scaleId).name}, ${effectiveTier(f).name}, score ${koiScore(f)}, ${formatHatchChance(koiVariety(f.varietyId).hatchChance)} variety hatch chance`}`}
             onClick={() => onSelect(f.id === selectedId ? null : f.id)}
           >
             <SpriteIcon stage={f.stage} varietyId={f.varietyId} scaleId={f.scaleId} scale={2} />
@@ -86,6 +86,8 @@ export function FishDetail({ fish, now, food, pondFull, onClose, onFeed, onGrind
   const variety = koiVariety(fish.varietyId);
   const scale = koiScale(fish.scaleId);
   const tier = effectiveTier(fish);
+  const score = koiScore(fish);
+  const grindFood = grindFoodFor(fish);
 
   return (
     <dialog
@@ -107,7 +109,7 @@ export function FishDetail({ fish, now, food, pondFull, onClose, onFeed, onGrind
               <h2 id="fish-detail-title">{fish.name}</h2>
               <p className="variety-label">
                 {revealed
-                  ? <>{variety.type}, {scale.name}, <span className={`tier-label tier-${tier.id}`}>{tier.name}</span></>
+                  ? <>{variety.type}, {scale.name}, <span className={`tier-label tier-${tier.id}`}>{tier.name}</span>, score {score}</>
                   : '???'}
               </p>
               <p className="soft tiny variety-colors">
@@ -115,6 +117,9 @@ export function FishDetail({ fish, now, food, pondFull, onClose, onFeed, onGrind
                   ? <><KoiPattern varietyId={fish.varietyId} /> {variety.colors.map((color) => color.name).join(' + ')}</>
                   : '???'}
               </p>
+              {revealed && (
+                <p className="soft tiny">Variety hatch chance: {formatHatchChance(variety.hatchChance)}</p>
+              )}
               <p className="soft tiny">{STAGES[fish.stage]} koi · generation {fish.generation}</p>
             </div>
           </div>
@@ -152,10 +157,13 @@ export function FishDetail({ fish, now, food, pondFull, onClose, onFeed, onGrind
 
         {canRetire && (
           <div className="retire">
-            <p>Your pond is full, so {fish.name} can't split. Choose what happens next.</p>
+            <p>
+              Your pond is full, so {fish.name} can't split. This {tier.name.toLowerCase()} koi has a total score of {score}.
+              Choose what happens next.
+            </p>
             <div className="retire-grid">
               <button className="btn peach" onClick={() => onGrind(fish.id)}>
-                Grind for {GRIND_FOOD} food
+                Grind for {grindFood} food
               </button>
               <button className="btn butter" onClick={() => onTrophy(fish.id)}>
                 Make a trophy

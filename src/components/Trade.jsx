@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatHatchChance, koiScale, koiVariety, KOI_VARIETIES } from '../game/fish.js';
+import { effectiveTier, formatHatchChance, koiScore, koiScale, koiVariety, KOI_VARIETIES } from '../game/fish.js';
 
 export default function Trade({ state, open, onClose }) {
   const dialogRef = useRef(null);
@@ -14,6 +14,7 @@ export default function Trade({ state, open, onClose }) {
   const [message, setMessage] = useState(null);
 
   const offeredFish = state.fish.find((fish) => String(fish.id) === offerFishId);
+  const requestedVariety = requestVariety === 'any' ? null : koiVariety(requestVariety);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -47,12 +48,12 @@ export default function Trade({ state, open, onClose }) {
       ? `${offeredAmount} food`
       : offeredFish.stage === 0
         ? `??? koi, ${offeredFish.name}`
-        : `${koiVariety(offeredFish.varietyId).type} (${koiScale(offeredFish.scaleId).name}) koi, ${offeredFish.name}`;
+        : `${koiVariety(offeredFish.varietyId).type} (${koiScale(offeredFish.scaleId).name}, ${effectiveTier(offeredFish).name}, score ${koiScore(offeredFish)}, ${formatHatchChance(koiVariety(offeredFish.varietyId).hatchChance)} variety hatch chance) koi, ${offeredFish.name}`;
     const receive = requestType === 'food'
       ? `${requestedAmount} food`
-      : requestVariety === 'any'
+      : !requestedVariety
         ? 'any koi'
-        : `${koiVariety(requestVariety).type} koi`;
+        : `${requestedVariety.type} koi (score ${requestedVariety.score}, ${formatHatchChance(requestedVariety.hatchChance)} hatch chance)`;
 
     setOffers((current) => [
       { id: `${Date.now()}-${current.length}`, player: playerName.trim(), give, receive },
@@ -147,7 +148,7 @@ export default function Trade({ state, open, onClose }) {
                       <option key={fish.id} value={String(fish.id)}>
                         {fish.name} — {fish.stage === 0
                           ? '???'
-                          : `${koiVariety(fish.varietyId).type} (${koiScale(fish.scaleId).name})`}
+                          : `${koiVariety(fish.varietyId).type} (${koiScale(fish.scaleId).name}, ${effectiveTier(fish).name}, score ${koiScore(fish)}, ${formatHatchChance(koiVariety(fish.varietyId).hatchChance)} variety hatch chance)`}
                       </option>
                     ))}
                   </select>
@@ -183,7 +184,7 @@ export default function Trade({ state, open, onClose }) {
                     <option value="any">Any variety</option>
                     {KOI_VARIETIES.map((variety) => (
                       <option key={variety.id} value={variety.id}>
-                        {variety.type} ({formatHatchChance(variety.hatchChance)})
+                        {variety.type} (score {variety.score}, {formatHatchChance(variety.hatchChance)} hatch chance)
                       </option>
                     ))}
                   </select>

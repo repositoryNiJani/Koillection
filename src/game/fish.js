@@ -11,73 +11,153 @@ export const STARVE_MS = 3 * DAY_MS; // a fish dies if it isn't fed for 3 days
 export const STAGES = ['Egg', 'Baby', 'Medium', 'Kid', 'Large'];
 export const LARGE = 4; // index of the last stage
 export const MEALS_TO_GROW = [1, 2, 3, 4]; // meals needed to leave Egg, Baby, Medium, Kid
-export const GRIND_FOOD = 2; // food you get from grinding a Large fish
 export const SPLIT_CHILD_STAGE = 0; // the new fish starts as an Egg
 export const PARENT_STAGE_AFTER_SPLIT = 1; // the parent drops back to Baby
 // --------------------------------------------------------------------------
 
 export const KOI_RARITY_TIERS = [
-  { id: 'common', name: 'Common', chance: 70, range: '50%-100%', combinations: 'Solid colors or familiar pairs: gold; white + red; white + black.' },
-  { id: 'rare', name: 'Rare', chance: 20, range: '10%-<50%', combinations: 'Two colors with an accent: blue + white + red; gray + brown.' },
-  { id: 'epic', name: 'Epic', chance: 9.04, range: '1%-<10%', combinations: 'Three distinct colors: black + red + white; silver + red + gold.' },
-  { id: 'legendary', name: 'Legendary', chance: 0.9, range: '0.1%-<1%', combinations: 'Metallic mixes: gold + black; platinum + red + white.' },
-  { id: 'mythic', name: 'Mythic', chance: 0.05, range: '0.01%-<0.1%', combinations: 'Unusual three-color patterns: blue + silver + red.' },
-  { id: 'divine', name: 'Divine', chance: 0.01, range: '0.00001%-<0.01%', combinations: 'Rare metallic palettes: platinum + gold + black; black + white.' },
+  { id: 'common', name: 'Common', range: 'Score 0–1', combinations: 'Group, color, bonus, and scale points total 0 or 1.' },
+  { id: 'rare', name: 'Rare', range: 'Score 2', combinations: 'Group, color, bonus, and scale points total 2.' },
+  { id: 'epic', name: 'Epic', range: 'Score 3', combinations: 'Group, color, bonus, and scale points total 3.' },
+  { id: 'legendary', name: 'Legendary', range: 'Score 4', combinations: 'Group, color, bonus, and scale points total 4.' },
+  { id: 'mythic', name: 'Mythic', range: 'Score 5', combinations: 'Group, color, bonus, and scale points total 5.' },
+  { id: 'divine', name: 'Divine', range: 'Score 6+', combinations: 'Group, color, bonus, and scale points total 6 or more.' },
 ];
 
+export const GROUPS = [
+  'Kohaku', 'Chagoi', 'Ogon', 'Taisho Sanshoku', 'Bekko', 'Asagi',
+  'Utsuri', 'Showa Sanshoku', 'Shusui', 'Tancho', 'Koromo', 'Goshiki',
+];
+
+export const GROUP_POINTS = {
+  Kohaku: 0,
+  Chagoi: 0,
+  Ogon: 0,
+  'Taisho Sanshoku': 1,
+  Bekko: 1,
+  Asagi: 1,
+  Utsuri: 1,
+  'Showa Sanshoku': 2,
+  Shusui: 2,
+  Tancho: 2,
+  Koromo: 3,
+  Goshiki: 3,
+};
+
+export const COLOR_POINTS = {
+  White: 0,
+  Red: 0,
+  Black: 0,
+  Charcoal: 0,
+  'Tea brown': 0,
+  Yellow: 0,
+  Blue: 1,
+  Gray: 1,
+  Silver: 2,
+  Gold: 2,
+  Platinum: 3,
+};
+
+export const RARITY_STEP = 0.5;
+
+export const TIER_MIN_SCORE = {
+  common: 0,
+  rare: 2,
+  epic: 3,
+  legendary: 4,
+  mythic: 5,
+  divine: 6,
+};
+
+export const GRIND_FOOD_BY_TIER = {
+  common: 5,
+  rare: 8,
+  epic: 12,
+  legendary: 16,
+  mythic: 22,
+  divine: 30,
+};
+
 export const KOI_SCALES = [
-  { id: 'normal', name: 'Normal', chance: 78, tierBonus: 0, description: 'Smooth, standard scales.' },
-  { id: 'leather', name: 'Leather', chance: 10, tierBonus: 0, description: 'Soft-looking, leather-like scales.' },
-  { id: 'mirror', name: 'Mirror', chance: 8, tierBonus: 0, description: 'Large, reflective scales.' },
-  { id: 'gin-rin', name: 'Gin Rin', chance: 4, tierBonus: 1, description: 'Glittering scales that shine in the light.' },
+  { id: 'normal', name: 'Normal', chance: 78, points: 0, description: 'Smooth, standard scales.' },
+  { id: 'leather', name: 'Leather', chance: 10, points: 1, description: 'Soft-looking, leather-like scales.' },
+  { id: 'mirror', name: 'Mirror', chance: 8, points: 1, description: 'Large, reflective scales.' },
+  { id: 'gin-rin', name: 'Kin Gin Rin', chance: 4, points: 3, description: 'Glittering scales that shine in the light.' },
 ];
 
 const KOI_VARIETY_DEFINITIONS = [
-  { id: 'kohaku', type: 'Kohaku', tierId: 'common', weight: 1, colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-15deg) saturate(1.2)' },
-  { id: 'taisho-sanshoku', type: 'Taisho Sanshoku', tierId: 'rare', weight: 1, colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Black', hex: '#26323d' }], filter: 'hue-rotate(-15deg) saturate(1.2)' },
-  { id: 'showa-sanshoku', type: 'Showa Sanshoku', tierId: 'epic', weight: 1, colors: [{ name: 'Black', hex: '#26323d' }, { name: 'Red', hex: '#dc443d' }, { name: 'White', hex: '#fffaf0' }], filter: 'hue-rotate(-15deg) saturate(1.2) contrast(1.08)' },
-  { id: 'tancho', type: 'Tancho', tierId: 'epic', weight: 1, colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-15deg) saturate(1.2)' },
-  { id: 'shiro-utsuri', type: 'Shiro Utsuri', tierId: 'rare', weight: 1, colors: [{ name: 'Black', hex: '#26323d' }, { name: 'White', hex: '#fffaf0' }], filter: 'grayscale(1) contrast(1.2)' },
-  { id: 'bekko', type: 'Bekko', tierId: 'common', weight: 1, colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Black', hex: '#26323d' }], filter: 'grayscale(1)' },
-  { id: 'aka-matsuba', type: 'Aka Matsuba', tierId: 'rare', weight: 1, colors: [{ name: 'Red', hex: '#bc3d32' }, { name: 'Charcoal', hex: '#3e3434' }], filter: 'hue-rotate(-18deg) saturate(1.2)' },
-  { id: 'asagi', type: 'Asagi', tierId: 'rare', weight: 1, colors: [{ name: 'Blue', hex: '#5594bd' }, { name: 'Red', hex: '#dc443d' }, { name: 'White', hex: '#fffaf0' }], filter: 'hue-rotate(175deg) saturate(1.15)' },
-  { id: 'shusui', type: 'Shusui', tierId: 'epic', weight: 1, colors: [{ name: 'Blue', hex: '#5594bd' }, { name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(175deg) saturate(1.2)' },
-  { id: 'koromo', type: 'Koromo', tierId: 'epic', weight: 1, colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Blue', hex: '#5594bd' }], filter: 'hue-rotate(150deg) saturate(1.1)' },
-  { id: 'goshiki', type: 'Goshiki', tierId: 'epic', weight: 1, colors: [{ name: 'Gray', hex: '#89919a' }, { name: 'Red', hex: '#dc443d' }, { name: 'Black', hex: '#26323d' }], filter: 'grayscale(0.35) saturate(1.15)' },
-  { id: 'kujaku', type: 'Kujaku', tierId: 'epic', weight: 1, colors: [{ name: 'Silver', hex: '#c4cbd0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Gold', hex: '#d9a83b' }], filter: 'saturate(1.25)' },
-  { id: 'gin-matsuba', type: 'Gin Matsuba', tierId: 'legendary', weight: 1, colors: [{ name: 'Silver', hex: '#c4cbd0' }, { name: 'Charcoal', hex: '#3e3434' }], filter: 'grayscale(1) brightness(1.2)' },
-  { id: 'ogon', type: 'Ogon', tierId: 'legendary', weight: 1, colors: [{ name: 'Gold', hex: '#d9a83b' }], filter: 'sepia(0.8) saturate(2.2) hue-rotate(350deg)' },
-  { id: 'platinum-ogon', type: 'Platinum Ogon', tierId: 'mythic', weight: 1, colors: [{ name: 'Platinum', hex: '#d9e0e5' }], filter: 'grayscale(1) brightness(1.45)' },
-  { id: 'hariwake', type: 'Hariwake', tierId: 'rare', weight: 1, colors: [{ name: 'Platinum', hex: '#d9e0e5' }, { name: 'Gold', hex: '#d9a83b' }], filter: 'hue-rotate(18deg) saturate(1.25)' },
-  { id: 'yamato-nishiki', type: 'Yamato Nishiki', tierId: 'mythic', weight: 1, colors: [{ name: 'Silver', hex: '#c4cbd0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Black', hex: '#26323d' }], filter: 'saturate(1.15)' },
-  { id: 'kin-showa', type: 'Kin Showa', tierId: 'divine', weight: 1, colors: [{ name: 'Gold', hex: '#d9a83b' }, { name: 'Black', hex: '#26323d' }, { name: 'Red', hex: '#dc443d' }], filter: 'sepia(0.45) saturate(1.6)' },
-  { id: 'kin-ki-utsuri', type: 'Kin Ki Utsuri', tierId: 'legendary', weight: 1, colors: [{ name: 'Gold', hex: '#d9a83b' }, { name: 'Black', hex: '#26323d' }], filter: 'sepia(0.65) saturate(1.8)' },
-  { id: 'kikusui', type: 'Kikusui', tierId: 'rare', weight: 1, colors: [{ name: 'Platinum', hex: '#d9e0e5' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-5deg) saturate(1.15)' },
-  { id: 'chagoi', type: 'Chagoi', tierId: 'common', weight: 1, colors: [{ name: 'Tea brown', hex: '#9a6b45' }], filter: 'sepia(0.7) saturate(0.9) brightness(0.85)' },
-  { id: 'ochiba-shigure', type: 'Ochiba Shigure', tierId: 'rare', weight: 1, colors: [{ name: 'Gray', hex: '#89919a' }, { name: 'Tea brown', hex: '#9a6b45' }], filter: 'sepia(0.3) saturate(0.75)' },
-  { id: 'benigoi', type: 'Benigoi', tierId: 'common', weight: 1, colors: [{ name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-15deg) saturate(1.3)' },
-  { id: 'kigoi', type: 'Kigoi', tierId: 'common', weight: 1, colors: [{ name: 'Yellow', hex: '#e8c948' }], filter: 'hue-rotate(22deg) saturate(1.35)' },
-  { id: 'karasugoi', type: 'Karasugoi', tierId: 'legendary', weight: 1, colors: [{ name: 'Black', hex: '#26323d' }], filter: 'grayscale(1) brightness(0.45)' },
-  { id: 'kumonryu', type: 'Kumonryu', tierId: 'divine', weight: 1, colors: [{ name: 'Black', hex: '#26323d' }, { name: 'White', hex: '#fffaf0' }], filter: 'grayscale(1) contrast(1.35)' },
+  { id: 'kohaku', type: 'Kohaku', group: 'Kohaku', bonus: 0, description: 'White koi with red patches.', colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-15deg) saturate(1.2)' },
+  { id: 'taisho-sanshoku', type: 'Taisho Sanshoku', group: 'Taisho Sanshoku', bonus: 0, description: 'White koi with red patches and small black spots.', colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Black', hex: '#26323d' }], filter: 'hue-rotate(-15deg) saturate(1.2)' },
+  { id: 'showa-sanshoku', type: 'Showa Sanshoku', group: 'Showa Sanshoku', bonus: 0, description: 'Black koi with red and white patches.', colors: [{ name: 'Black', hex: '#26323d' }, { name: 'Red', hex: '#dc443d' }, { name: 'White', hex: '#fffaf0' }], filter: 'hue-rotate(-15deg) saturate(1.2) contrast(1.08)' },
+  { id: 'tancho', type: 'Tancho', group: 'Tancho', bonus: 0, description: 'White koi with one red dot on its head.', colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-15deg) saturate(1.2)' },
+  { id: 'shiro-utsuri', type: 'Shiro Utsuri', group: 'Utsuri', bonus: 0, description: 'Black koi with white markings.', colors: [{ name: 'Black', hex: '#26323d' }, { name: 'White', hex: '#fffaf0' }], filter: 'grayscale(1) contrast(1.2)' },
+  { id: 'bekko', type: 'Bekko', group: 'Bekko', bonus: 0, description: 'White, red, or yellow koi with black spots.', colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Black', hex: '#26323d' }], filter: 'grayscale(1)' },
+  { id: 'aka-matsuba', type: 'Aka Matsuba', group: 'Asagi', bonus: 0, description: 'Red koi with dark scale markings.', colors: [{ name: 'Red', hex: '#bc3d32' }, { name: 'Charcoal', hex: '#3e3434' }], filter: 'hue-rotate(-18deg) saturate(1.2)' },
+  { id: 'asagi', type: 'Asagi', group: 'Asagi', bonus: 0, description: 'Blue-grey net-pattern scales with a red belly.', colors: [{ name: 'Blue', hex: '#5594bd' }, { name: 'Red', hex: '#dc443d' }, { name: 'White', hex: '#fffaf0' }], filter: 'hue-rotate(175deg) saturate(1.15)' },
+  { id: 'shusui', type: 'Shusui', group: 'Shusui', bonus: 0, description: 'Blue back with red sides and very few scales.', colors: [{ name: 'Blue', hex: '#5594bd' }, { name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(175deg) saturate(1.2)' },
+  { id: 'koromo', type: 'Koromo', group: 'Koromo', bonus: 0, description: 'Red patches covered by blue-edged scales.', colors: [{ name: 'White', hex: '#fffaf0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Blue', hex: '#5594bd' }], filter: 'hue-rotate(150deg) saturate(1.1)' },
+  { id: 'goshiki', type: 'Goshiki', group: 'Goshiki', bonus: 0, description: 'Five colors in a dark net pattern.', colors: [{ name: 'Gray', hex: '#89919a' }, { name: 'Red', hex: '#dc443d' }, { name: 'Black', hex: '#26323d' }], filter: 'grayscale(0.35) saturate(1.15)' },
+  { id: 'kujaku', type: 'Kujaku', group: 'Ogon', bonus: 0, description: 'Metallic koi with red and gold markings.', colors: [{ name: 'Silver', hex: '#c4cbd0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Gold', hex: '#d9a83b' }], filter: 'saturate(1.25)' },
+  { id: 'gin-matsuba', type: 'Gin Matsuba', group: 'Ogon', bonus: 0, description: 'Silver koi with charcoal markings.', colors: [{ name: 'Silver', hex: '#c4cbd0' }, { name: 'Charcoal', hex: '#3e3434' }], filter: 'grayscale(1) brightness(1.2)' },
+  { id: 'ogon', type: 'Ogon', group: 'Ogon', bonus: 0, description: 'One solid metallic color, such as gold or platinum.', colors: [{ name: 'Gold', hex: '#d9a83b' }], filter: 'sepia(0.8) saturate(2.2) hue-rotate(350deg)' },
+  { id: 'platinum-ogon', type: 'Platinum Ogon', group: 'Ogon', bonus: 0, description: 'One solid platinum-colored metallic koi.', colors: [{ name: 'Platinum', hex: '#d9e0e5' }], filter: 'grayscale(1) brightness(1.45)' },
+  { id: 'hariwake', type: 'Hariwake', group: 'Ogon', bonus: 0, description: 'Platinum koi with gold markings.', colors: [{ name: 'Platinum', hex: '#d9e0e5' }, { name: 'Gold', hex: '#d9a83b' }], filter: 'hue-rotate(18deg) saturate(1.25)' },
+  { id: 'yamato-nishiki', type: 'Yamato Nishiki', group: 'Taisho Sanshoku', bonus: 0, description: 'Metallic white koi with red and black patches.', colors: [{ name: 'Silver', hex: '#c4cbd0' }, { name: 'Red', hex: '#dc443d' }, { name: 'Black', hex: '#26323d' }], filter: 'saturate(1.15)' },
+  { id: 'kin-showa', type: 'Kin Showa', group: 'Showa Sanshoku', bonus: 0, description: 'Metallic black koi with gold and red markings.', colors: [{ name: 'Gold', hex: '#d9a83b' }, { name: 'Black', hex: '#26323d' }, { name: 'Red', hex: '#dc443d' }], filter: 'sepia(0.45) saturate(1.6)' },
+  { id: 'kin-ki-utsuri', type: 'Kin Ki Utsuri', group: 'Utsuri', bonus: 0, description: 'Black koi with metallic gold markings.', colors: [{ name: 'Gold', hex: '#d9a83b' }, { name: 'Black', hex: '#26323d' }], filter: 'sepia(0.65) saturate(1.8)' },
+  { id: 'kikusui', type: 'Kikusui', group: 'Ogon', bonus: 0, description: 'Platinum koi with red markings.', colors: [{ name: 'Platinum', hex: '#d9e0e5' }, { name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-5deg) saturate(1.15)' },
+  { id: 'chagoi', type: 'Chagoi', group: 'Chagoi', bonus: 0, description: 'Solid tea-brown koi.', colors: [{ name: 'Tea brown', hex: '#9a6b45' }], filter: 'sepia(0.7) saturate(0.9) brightness(0.85)' },
+  { id: 'ochiba-shigure', type: 'Ochiba Shigure', group: 'Chagoi', bonus: 0, description: 'Gray and tea-brown koi.', colors: [{ name: 'Gray', hex: '#89919a' }, { name: 'Tea brown', hex: '#9a6b45' }], filter: 'sepia(0.3) saturate(0.75)' },
+  { id: 'benigoi', type: 'Benigoi', group: 'Chagoi', bonus: 0, description: 'Solid red koi.', colors: [{ name: 'Red', hex: '#dc443d' }], filter: 'hue-rotate(-15deg) saturate(1.3)' },
+  { id: 'kigoi', type: 'Kigoi', group: 'Chagoi', bonus: 0, description: 'Solid yellow koi.', colors: [{ name: 'Yellow', hex: '#e8c948' }], filter: 'hue-rotate(22deg) saturate(1.35)' },
+  { id: 'karasugoi', type: 'Karasugoi', group: 'Chagoi', bonus: 2, description: 'Solid black koi.', colors: [{ name: 'Black', hex: '#26323d' }], filter: 'grayscale(1) brightness(0.45)' },
+  { id: 'kumonryu', type: 'Kumonryu', group: 'Utsuri', bonus: 3, description: 'Black and white koi with a changing pattern.', colors: [{ name: 'Black', hex: '#26323d' }, { name: 'White', hex: '#fffaf0' }], filter: 'grayscale(1) contrast(1.35)' },
 ];
 
-const KOI_TIER_WEIGHTS = new Map(KOI_RARITY_TIERS.map((tier) => [
-  tier.id,
-  KOI_VARIETY_DEFINITIONS
-    .filter((variety) => variety.tierId === tier.id)
-    .reduce((sum, variety) => sum + variety.weight, 0),
-]));
+export function tierForScore(score) {
+  let tier = KOI_RARITY_TIERS[0];
+  for (const candidate of KOI_RARITY_TIERS) {
+    if (score >= TIER_MIN_SCORE[candidate.id]) tier = candidate;
+  }
+  return tier;
+}
 
-export const KOI_VARIETIES = KOI_VARIETY_DEFINITIONS.map((variety) => {
-  const tier = KOI_RARITY_TIERS.find((item) => item.id === variety.tierId);
-  return {
-    ...variety,
-    hatchChance: tier.chance * variety.weight / KOI_TIER_WEIGHTS.get(variety.tierId),
-  };
+const SCORED_KOI_VARIETIES = KOI_VARIETY_DEFINITIONS.map((variety) => {
+  const groupPoints = GROUP_POINTS[variety.group];
+  const colorPoints = Math.max(...variety.colors.map((color) => COLOR_POINTS[color.name] ?? 0));
+  const score = groupPoints + colorPoints + variety.bonus;
+  return { ...variety, groupPoints, colorPoints, score, tierId: tierForScore(score).id };
 });
 
+const KOI_TOTAL_WEIGHT = SCORED_KOI_VARIETIES.reduce((sum, variety) => (
+  sum + RARITY_STEP ** variety.score
+), 0);
+
+export const KOI_VARIETIES = SCORED_KOI_VARIETIES.map((variety) => ({
+  ...variety,
+  hatchChance: (RARITY_STEP ** variety.score / KOI_TOTAL_WEIGHT) * 100,
+}));
+
+export const KOI_TIER_ODDS = Object.fromEntries(KOI_RARITY_TIERS.map((tier) => [tier.id, 0]));
+for (const variety of KOI_VARIETIES) {
+  for (const scale of KOI_SCALES) {
+    const tier = tierForScore(variety.score + scale.points);
+    KOI_TIER_ODDS[tier.id] += variety.hatchChance * scale.chance / 100;
+  }
+}
+
+export function expectedGrindFood() {
+  return KOI_RARITY_TIERS.reduce((total, tier) => (
+    total + KOI_TIER_ODDS[tier.id] / 100 * GRIND_FOOD_BY_TIER[tier.id]
+  ), 0);
+}
+
 const KOI_BY_ID = new Map(KOI_VARIETIES.map((variety) => [variety.id, variety]));
-const KOI_WEIGHT = KOI_VARIETIES.reduce((sum, variety) => sum + variety.hatchChance, 0);
+const utsuriAlias = KOI_VARIETIES.find((variety) => variety.id === 'shiro-utsuri');
+if (utsuriAlias) {
+  KOI_BY_ID.set('utsuri', { ...utsuriAlias, id: 'utsuri', type: 'Utsuri' });
+}
+
 const KOI_SCALE_BY_ID = new Map(KOI_SCALES.map((scale) => [scale.id, scale]));
 const KOI_SCALE_WEIGHT = KOI_SCALES.reduce((sum, scale) => sum + scale.chance, 0);
 
@@ -87,7 +167,7 @@ export function formatHatchChance(chance) {
 }
 
 export function chooseKoiVariety(random = Math.random) {
-  let choice = random() * KOI_WEIGHT;
+  let choice = random() * 100;
   for (const variety of KOI_VARIETIES) {
     choice -= variety.hatchChance;
     if (choice < 0) return variety;
@@ -113,14 +193,19 @@ export function koiScale(id) {
 }
 
 export function effectiveTier(fish) {
-  const varietyTierId = koiVariety(fish.varietyId).tierId;
-  const tierIndex = KOI_RARITY_TIERS.findIndex((tier) => tier.id === varietyTierId);
-  const finalIndex = Math.min(tierIndex + koiScale(fish.scaleId).tierBonus, KOI_RARITY_TIERS.length - 1);
-  return KOI_RARITY_TIERS[finalIndex];
+  return tierForScore(koiScore(fish));
+}
+
+export function koiScore(fish) {
+  return koiVariety(fish.varietyId).score + koiScale(fish.scaleId).points;
 }
 
 export function comboChance(fish) {
   return koiVariety(fish.varietyId).hatchChance * koiScale(fish.scaleId).chance / 100;
+}
+
+export function grindFoodFor(fish) {
+  return GRIND_FOOD_BY_TIER[effectiveTier(fish).id];
 }
 
 function stableRandom(seed) {
@@ -293,14 +378,15 @@ export function grind(state, fishId, now) {
   if (!canRetire(s, fish)) return fail(state, 'Only a Large fish in a full pond can be ground.');
 
   s.fish = s.fish.filter((f) => f.id !== fishId);
-  s.grindFood += GRIND_FOOD;
+  const food = grindFoodFor(fish);
+  s.grindFood += food;
   s.grindFoodDay = dayKey(now);
   s.stats.ground += 1;
   return {
     state: s,
     event: {
       type: 'ground',
-      message: `${fish.name} was ground into ${GRIND_FOOD} food. It spoils at the end of today, and it is not committed to GitHub.`,
+      message: `${fish.name} was ground into ${food} food. It spoils at the end of today, and it is not committed to GitHub.`,
     },
   };
 }
