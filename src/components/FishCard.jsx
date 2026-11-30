@@ -3,22 +3,23 @@ import {
   STAGES, LARGE, MEALS_TO_GROW, effectiveTier, formatHatchChance, grindFoodFor, koiScore, koiScale, koiVariety, msUntilStarve, STARVE_MS,
 } from '../game/fish.js';
 import { fmtDuration } from '../game/time.js';
-import { SPRITE_W, SPRITE_H } from './Pond.jsx';
+import { SPRITE_SIZE, SHEET_COLS, SHEET_ROWS, spriteRow, spriteFilter } from '../game/sprites.js';
 
 // One stage of the koi sprite sheet, drawn with CSS so it stays crisp.
-export function SpriteIcon({ stage, varietyId, scaleId, scale = 3, className = '' }) {
+export function SpriteIcon({ stage, varietyId, scaleId, scale = 1.5, className = '' }) {
   const variety = koiVariety(varietyId);
+  const size = SPRITE_SIZE * scale;
   return (
     <span
       className={`sprite ${stage > 0 && scaleId === 'gin-rin' ? 'sparkle' : ''} ${className}`}
       role="img"
       aria-label={`${STAGES[stage]} koi`}
       style={{
-        width: SPRITE_W * scale,
-        height: SPRITE_H * scale,
-        backgroundSize: `${SPRITE_W * 5 * scale}px ${SPRITE_H * scale}px`,
-        backgroundPosition: `${-stage * SPRITE_W * scale}px 0`,
-        filter: stage === 0 ? 'none' : variety.filter,
+        width: size,
+        height: size,
+        backgroundSize: `${size * SHEET_COLS}px ${size * SHEET_ROWS}px`,
+        backgroundPosition: `${-stage * size}px ${-spriteRow(variety) * size}px`,
+        filter: stage === 0 ? 'none' : spriteFilter(variety),
       }}
     />
   );
@@ -55,7 +56,7 @@ export function Roster({ fish, selectedId, onSelect }) {
             title={`${f.name}, ${f.stage === 0 ? '???' : `${koiVariety(f.varietyId).type}, ${koiScale(f.scaleId).name}, ${effectiveTier(f).name}, score ${koiScore(f)}, ${formatHatchChance(koiVariety(f.varietyId).hatchChance)} variety hatch chance`}`}
             onClick={() => onSelect(f.id === selectedId ? null : f.id)}
           >
-            <SpriteIcon stage={f.stage} varietyId={f.varietyId} scaleId={f.scaleId} scale={2} />
+            <SpriteIcon stage={f.stage} varietyId={f.varietyId} scaleId={f.scaleId} scale={0.9} />
             <span className="slot-name">{f.name}</span>
           </button>
         </li>
@@ -103,7 +104,7 @@ export function FishDetail({ fish, now, food, pondFull, onClose, onFeed, onGrind
         <div className="fish-modal-head">
           <div className="detail-head">
             <div className="detail-art">
-              <SpriteIcon stage={fish.stage} varietyId={fish.varietyId} scaleId={fish.scaleId} scale={4} />
+              <SpriteIcon stage={fish.stage} varietyId={fish.varietyId} scaleId={fish.scaleId} scale={2.2} />
             </div>
             <div>
               <h2 id="fish-detail-title">{fish.name}</h2>

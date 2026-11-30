@@ -7,6 +7,7 @@ import {
   KOI_VARIETIES, MAX_FISH, MEALS_TO_GROW, RARITY_STEP, STARVE_MS, LARGE, TIER_MIN_SCORE,
 } from '../src/game/fish.js';
 import { DAY_MS } from '../src/game/time.js';
+import { STARTING_FOOD, createInitialState } from '../src/game/state.js';
 
 const T0 = new Date('2026-11-25T08:00:00').getTime();
 
@@ -28,6 +29,13 @@ function feedN(state, id, n, now = T0) {
   for (let i = 0; i < n; i++) s = feed(s, id, now).state;
   return s;
 }
+
+test('new games start with 1000 food', () => {
+  const state = createInitialState(T0);
+  assert.equal(STARTING_FOOD, 1000);
+  assert.equal(state.food, 1000);
+  assert.equal(state.starterFoodGranted, true);
+});
 
 test('variety rarity scores combine group, highest color, and bonus points', () => {
   assert.equal(GROUPS.length, 12);

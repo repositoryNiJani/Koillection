@@ -61,7 +61,7 @@ export function ColdBoxTile({ trophies, graveyard, onOpen }) {
         <div className="trophy-row">
           {shown.map((t) => (
             <span key={t.id} className="trophy-chip">
-              <SpriteIcon stage={LARGE} varietyId={t.varietyId} scaleId={t.scaleId} scale={2} />
+              <SpriteIcon stage={LARGE} varietyId={t.varietyId} scaleId={t.scaleId} scale={1} />
               <span>{t.name}</span>
             </span>
           ))}

@@ -1,11 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { koiVariety, msUntilStarve, STARVE_MS } from '../game/fish.js';
+import { SPRITE_SIZE, spriteRow, spriteFilter } from '../game/sprites.js';
 
-export const POND_W = 160;
-export const POND_H = 96;
-export const SPRITE_W = 24;
-export const SPRITE_H = 16;
-const EGG_Y = 68; // eggs rest on the sand
+// The pond is a 400x225 pixel scene (16:9). CSS stretches it to the screen.
+export const POND_W = 400;
+export const POND_H = 225;
+export const SPRITE_W = SPRITE_SIZE; // kept for components that still import these
+export const SPRITE_H = SPRITE_SIZE;
+const HALF = SPRITE_SIZE / 2;
+// the water area inside the stone rim (fish centers stay in here)
+const SWIM = { x0: 46, x1: 354, y0: 42, y1: 184 };
 
 // cheap stable pseudo-random number in [0,1) from an id
 const rand = (n, salt) => {
@@ -13,32 +17,52 @@ const rand = (n, salt) => {
   return x / 4294967296;
 };
 
-// Where is this fish at time t (seconds)? Pure function of id + time, so
-// there is no per-fish animation state to keep in sync with game state.
+const SEGMENT_SECONDS = 7;
+const smoothStep = (value) => value * value * (3 - 2 * value);
+
+function randomPoint(fishId, segment, salt) {
+  return {
+    x: SWIM.x0 + rand(fishId, segment * 31 + salt) * (SWIM.x1 - SWIM.x0),
+    y: SWIM.y0 + rand(fishId, segment * 31 + salt + 1) * (SWIM.y1 - SWIM.y0),
+  };
+}
+
+// Where is this fish at time t (seconds), and which way is it heading?
+// Each fish follows deterministic, independent waypoint segments seeded by its id.
 export function fishPose(fish, t) {
   if (fish.stage === 0) {
+    // eggs drift gently near the bottom of the pond
     return {
-      x: 20 + rand(fish.id, 1) * 112,
-      y: EGG_Y + Math.sin(t * 1.3 + fish.id) * 0.6,
-      flip: false,
+      x: SWIM.x0 + 20 + rand(fish.id, 1) * (SWIM.x1 - SWIM.x0 - 40),
+      y: SWIM.y1 - 12 + Math.sin(t * 1.3 + fish.id) * 1.2,
+      angle: 0,
     };
   }
-  const minX = 12;
-  const maxX = POND_W - 12 - SPRITE_W;
-  const speed = 0.22 + rand(fish.id, 2) * 0.22;
-  const phase = rand(fish.id, 3) * Math.PI * 2;
-  const baseY = 14 + rand(fish.id, 4) * 40;
-  const wave = Math.sin(t * speed + phase);
+
+  const offset = rand(fish.id, 17) * SEGMENT_SECONDS;
+  const progress = (t + offset) / SEGMENT_SECONDS;
+  const segment = Math.floor(progress);
+  const localProgress = progress - segment;
+  const eased = smoothStep(localProgress);
+  const from = randomPoint(fish.id, segment, 2);
+  const to = randomPoint(fish.id, segment + 1, 2);
+
+  const x = from.x + (to.x - from.x) * eased;
+  const y = from.y + (to.y - from.y) * eased;
+  const derivative = 6 * localProgress * (1 - localProgress) / SEGMENT_SECONDS;
+  const vx = (to.x - from.x) * derivative;
+  const vy = (to.y - from.y) * derivative;
+
   return {
-    x: minX + (maxX - minX) * (0.5 + 0.5 * wave),
-    y: baseY + 3 * Math.sin(t * 0.9 + phase * 2),
-    flip: Math.cos(t * speed + phase) > 0, // sprites face left, so flip when swimming right
+    x,
+    y,
+    // sprites face UP, so add a quarter turn to the travel direction
+    angle: Math.atan2(vy, vx) + Math.PI / 2,
   };
 }
 
 export default function Pond({ fish, selectedId, onSelect }) {
   const canvasRef = useRef(null);
-  const imgs = useRef({ bg: null, sprites: null });
   const live = useRef({ fish, selectedId });
   const boxes = useRef([]);
 
@@ -46,10 +70,9 @@ export default function Pond({ fish, selectedId, onSelect }) {
 
   useEffect(() => {
     const bg = new Image();
-    bg.src = '/pond_background.png';
+    bg.src = '/pond_full.png';
     const sprites = new Image();
-    sprites.src = '/koi_sprites.png';
-    imgs.current = { bg, sprites };
+    sprites.src = '/koi_top_sheet.png';
 
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
@@ -68,50 +91,48 @@ export default function Pond({ fish, selectedId, onSelect }) {
 
       const nextBoxes = [];
       for (const f of list) {
-        const { x, y, flip } = fishPose(f, t);
-        const px = Math.round(x);
-        const py = Math.round(y);
+        const { x, y, angle } = fishPose(f, t);
+        const variety = koiVariety(f.varietyId);
+        const row = spriteRow(variety);
 
         // hungry fish fade to grey
         const left = msUntilStarve(f, now) / STARVE_MS; // 1 = just fed, 0 = about to die
         const grey = left < 0.34 ? 0.85 : left < 0.67 ? 0.35 : 0;
         ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        ctx.rotate(angle);
         if ('filter' in ctx) {
-          const tint = f.stage === 0 ? '' : koiVariety(f.varietyId).filter;
-          ctx.filter = `${tint} ${grey > 0 ? `grayscale(${grey})` : ''}`.trim();
+          const tint = f.stage === 0 ? 'none' : spriteFilter(variety);
+          ctx.filter = `${tint === 'none' ? '' : tint} ${grey > 0 ? `grayscale(${grey})` : ''}`.trim() || 'none';
         }
         if (sprites.complete && sprites.naturalWidth) {
-          if (flip) {
-            ctx.translate(px + SPRITE_W, py);
-            ctx.scale(-1, 1);
-            ctx.drawImage(sprites, f.stage * SPRITE_W, 0, SPRITE_W, SPRITE_H, 0, 0, SPRITE_W, SPRITE_H);
-          } else {
-            ctx.drawImage(sprites, f.stage * SPRITE_W, 0, SPRITE_W, SPRITE_H, px, py, SPRITE_W, SPRITE_H);
-          }
+          ctx.drawImage(
+            sprites, f.stage * SPRITE_SIZE, row * SPRITE_SIZE, SPRITE_SIZE, SPRITE_SIZE,
+            -HALF, -HALF, SPRITE_SIZE, SPRITE_SIZE,
+          );
         }
-        ctx.restore();
-
         if (f.stage > 0 && f.scaleId === 'gin-rin') {
-          const sparkles = [[4, 4], [10, 2], [17, 7], [8, 12]];
+          ctx.filter = 'none';
+          const sparkles = [[-3, -8], [2, -2], [-2, 6], [3, 11]];
           for (let i = 0; i < sparkles.length; i++) {
-            const opacity = reduceMotion ? 1 : 0.35 + (Math.sin(t * 5 + f.id + i * 1.7) + 1) * 0.325;
-            ctx.globalAlpha = opacity;
+            ctx.globalAlpha = reduceMotion ? 1 : 0.35 + (Math.sin(t * 5 + f.id + i * 1.7) + 1) * 0.325;
             ctx.fillStyle = '#fff';
-            ctx.fillRect(px + sparkles[i][0], py + sparkles[i][1], 1, 1);
+            ctx.fillRect(sparkles[i][0], sparkles[i][1], 1, 1);
           }
           ctx.globalAlpha = 1;
         }
+        ctx.restore();
 
         if (f.id === sel) {
-          // little gold arrow above the selected fish
+          // little gold arrow above the selected fish (never rotated)
           ctx.fillStyle = '#ffd24a';
-          const ax = px + 11;
-          const ay = py - 5;
+          const ax = Math.round(x);
+          const ay = Math.round(y) - HALF - 6;
           ctx.fillRect(ax - 2, ay, 5, 1);
           ctx.fillRect(ax - 1, ay + 1, 3, 1);
           ctx.fillRect(ax, ay + 2, 1, 1);
         }
-        nextBoxes.push({ id: f.id, x: px, y: py });
+        nextBoxes.push({ id: f.id, x, y, r: f.stage === 0 ? 6 : f.stage * 3 + 8 });
       }
       boxes.current = nextBoxes;
       raf = requestAnimationFrame(frame);
@@ -127,7 +148,7 @@ export default function Pond({ fish, selectedId, onSelect }) {
     // later fish are drawn on top, so check them first
     for (let i = boxes.current.length - 1; i >= 0; i--) {
       const b = boxes.current[i];
-      if (px >= b.x && px <= b.x + SPRITE_W && py >= b.y && py <= b.y + SPRITE_H) {
+      if (Math.hypot(px - b.x, py - b.y) <= b.r) {
         onSelect(b.id);
         return;
       }

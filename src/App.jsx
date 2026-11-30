@@ -138,7 +138,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <span className="brand-art"><SpriteIcon stage={LARGE} scale={1.5} /></span>
+          <span className="brand-art"><SpriteIcon stage={LARGE} scale={0.8} /></span>
           <h1>Koillection</h1>
         </div>
         <nav className="seg" aria-label="Sections">

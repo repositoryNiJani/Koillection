@@ -79,7 +79,7 @@ function KoiSamplesDialog({ tier, varieties, onClose }) {
           {samples.map(({ variety, scale, tier: sampleTier, score, chance }) => (
             <li className="rarity-sample" key={`${variety.id}-${scale.id}`}>
               <div className="rarity-sample-art">
-                <SpriteIcon stage={LARGE} varietyId={variety.id} scaleId={scale.id} scale={4} />
+                <SpriteIcon stage={LARGE} varietyId={variety.id} scaleId={scale.id} scale={2} />
               </div>
               <h3>{variety.type}</h3>
               <p className="soft tiny variety-colors">
@@ -134,7 +134,7 @@ export default function ColdBox({ trophies, graveyard }) {
               const tier = effectiveTier(t);
               return (
                 <li key={t.id} className="trophy">
-                  <span className="trophy-art"><SpriteIcon stage={LARGE} varietyId={t.varietyId} scaleId={t.scaleId} scale={4} /></span>
+                  <span className="trophy-art"><SpriteIcon stage={LARGE} varietyId={t.varietyId} scaleId={t.scaleId} scale={2} /></span>
                   <b className="variety-label">
                     {variety.type}, {koiScale(t.scaleId).name}, <span className={`tier-label tier-${tier.id}`}>{tier.name}</span> - {t.name}
                   </b>

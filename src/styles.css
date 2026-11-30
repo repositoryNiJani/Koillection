@@ -86,8 +86,9 @@ h2 { font-size: 20px; line-height: 1.2; }
 .count { font-weight: 600; color: var(--ink-2); }
 
 .pond {
-  display: block; width: 100%; height: auto; aspect-ratio: 160 / 96;
-  image-rendering: pixelated; border-radius: 18px; cursor: pointer; background: #6fb4d6;
+  display: block; width: 100%; height: auto; aspect-ratio: 400 / 225;
+  image-rendering: pixelated; border-radius: 18px; cursor: pointer; background: #54944e;
+  box-shadow: inset 0 0 0 1px rgba(20, 40, 58, 0.08);
 }
 .ready-button { display: flex; width: 100%; margin-top: 12px; }
 .question-dialog {
@@ -112,11 +113,11 @@ h2 { font-size: 20px; line-height: 1.2; }
 .empty-pond { text-align: center; padding: 16px 0 6px; display: grid; gap: 10px; justify-items: center; }
 
 /* sprite icons */
-.sprite { display: inline-block; background-image: url('/koi_sprites.png'); background-repeat: no-repeat; image-rendering: pixelated; flex: none; }
+.sprite { display: inline-block; background-image: url('/koi_top_sheet.png'); background-repeat: no-repeat; image-rendering: pixelated; flex: none; }
 .sprite.sparkle { position: relative; }
 .sprite.sparkle::after {
-  content: ''; position: absolute; left: 18%; top: 20%; width: 2px; height: 2px; background: #fff;
-  box-shadow: 14px 3px #fff, 25px 8px #fff, 8px 12px #fff;
+  content: ''; position: absolute; left: 38%; top: 20%; width: 2px; height: 2px; background: #fff;
+  box-shadow: 5px 6px #fff, -6px 14px #fff, 4px 22px #fff;
   animation: sparkle-twinkle 1.1s steps(2, end) infinite alternate;
 }
 @keyframes sparkle-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
@@ -349,7 +350,13 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 @media (max-width: 520px) {
   .app { padding: 8px 8px 18px; }
+  .top { align-items: center; }
+  .brand h1 { font-size: 22px; }
+  .seg { width: 100%; overflow-x: auto; }
+  .seg-btn { flex: 1; padding: 7px 10px; white-space: nowrap; }
   .tile { padding: 16px; }
+  .pond-tile { padding: 10px; }
+  .pond { border-radius: 14px; }
   .trade-dialog { width: calc(100% - 16px); max-height: 94vh; padding: 8px; }
   .big-number { font-size: 52px; }
   .quick-stats .big-number { font-size: 42px; }

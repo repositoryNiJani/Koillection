@@ -3,6 +3,7 @@ import { levelFor } from './questions.js';
 import { ensureKoiScales, ensureKoiVarieties, makeFish } from './fish.js';
 
 export const TRIES_PER_DAY = 5;
+export const STARTING_FOOD = 1000;
 const STATE_KEY = 'sqlfish.state.v1';
 
 function randomId() {
@@ -15,7 +16,8 @@ export function createInitialState(now = Date.now()) {
   const state = {
     version: 1,
     userId: randomId(), // swapped for the GitHub login once connected
-    food: 0,
+    food: STARTING_FOOD,
+    starterFoodGranted: true,
     grindFood: 0,
     grindFoodDay: dayKey(now),
     fish: [],
@@ -72,7 +74,12 @@ export function loadState() {
     const raw = localStorage.getItem(STATE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.version === 1) return ensureDay(ensureKoiScales(ensureKoiVarieties(parsed)));
+      if (parsed && parsed.version === 1) {
+        const upgraded = parsed.starterFoodGranted
+          ? parsed
+          : { ...parsed, food: STARTING_FOOD, starterFoodGranted: true };
+        return ensureDay(ensureKoiScales(ensureKoiVarieties(upgraded)));
+      }
     }
   } catch {
     /* fall through to a fresh game */
