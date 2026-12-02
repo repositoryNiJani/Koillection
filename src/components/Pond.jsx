@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { koiVariety, msUntilStarve, STARVE_MS } from '../game/fish.js';
 import { SPRITE_SIZE, spriteRow, spriteFilter } from '../game/sprites.js';
+import { fishPose } from '../game/movement.js';
 
 // The pond is a 400x225 pixel scene (16:9). CSS stretches it to the screen.
 export const POND_W = 400;
@@ -8,58 +9,6 @@ export const POND_H = 225;
 export const SPRITE_W = SPRITE_SIZE; // kept for components that still import these
 export const SPRITE_H = SPRITE_SIZE;
 const HALF = SPRITE_SIZE / 2;
-// the water area inside the stone rim (fish centers stay in here)
-const SWIM = { x0: 46, x1: 354, y0: 42, y1: 184 };
-
-// cheap stable pseudo-random number in [0,1) from an id
-const rand = (n, salt) => {
-  const x = Math.imul((n + 1) * 374761393 + salt * 668265263, 2246822507) >>> 0;
-  return x / 4294967296;
-};
-
-const SEGMENT_SECONDS = 7;
-const smoothStep = (value) => value * value * (3 - 2 * value);
-
-function randomPoint(fishId, segment, salt) {
-  return {
-    x: SWIM.x0 + rand(fishId, segment * 31 + salt) * (SWIM.x1 - SWIM.x0),
-    y: SWIM.y0 + rand(fishId, segment * 31 + salt + 1) * (SWIM.y1 - SWIM.y0),
-  };
-}
-
-// Where is this fish at time t (seconds), and which way is it heading?
-// Each fish follows deterministic, independent waypoint segments seeded by its id.
-export function fishPose(fish, t) {
-  if (fish.stage === 0) {
-    // eggs drift gently near the bottom of the pond
-    return {
-      x: SWIM.x0 + 20 + rand(fish.id, 1) * (SWIM.x1 - SWIM.x0 - 40),
-      y: SWIM.y1 - 12 + Math.sin(t * 1.3 + fish.id) * 1.2,
-      angle: 0,
-    };
-  }
-
-  const offset = rand(fish.id, 17) * SEGMENT_SECONDS;
-  const progress = (t + offset) / SEGMENT_SECONDS;
-  const segment = Math.floor(progress);
-  const localProgress = progress - segment;
-  const eased = smoothStep(localProgress);
-  const from = randomPoint(fish.id, segment, 2);
-  const to = randomPoint(fish.id, segment + 1, 2);
-
-  const x = from.x + (to.x - from.x) * eased;
-  const y = from.y + (to.y - from.y) * eased;
-  const derivative = 6 * localProgress * (1 - localProgress) / SEGMENT_SECONDS;
-  const vx = (to.x - from.x) * derivative;
-  const vy = (to.y - from.y) * derivative;
-
-  return {
-    x,
-    y,
-    // sprites face UP, so add a quarter turn to the travel direction
-    angle: Math.atan2(vy, vx) + Math.PI / 2,
-  };
-}
 
 export default function Pond({ fish, selectedId, onSelect }) {
   const canvasRef = useRef(null);
@@ -81,9 +30,9 @@ export default function Pond({ fish, selectedId, onSelect }) {
 
     // people who asked their system for less motion get a still pond
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motionEpoch = Date.now();
 
-    const frame = (ms) => {
-      const t = reduceMotion ? 0 : ms / 1000;
+    const frame = () => {
       const now = Date.now();
       const { fish: list, selectedId: sel } = live.current;
       ctx.clearRect(0, 0, POND_W, POND_H);
@@ -91,7 +40,7 @@ export default function Pond({ fish, selectedId, onSelect }) {
 
       const nextBoxes = [];
       for (const f of list) {
-        const { x, y, angle } = fishPose(f, t);
+        const { x, y, angle } = fishPose(f, reduceMotion ? motionEpoch : now);
         const variety = koiVariety(f.varietyId);
         const row = spriteRow(variety);
 

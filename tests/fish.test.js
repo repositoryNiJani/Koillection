@@ -166,6 +166,7 @@ test('feeding grows a fish stage by stage', () => {
   assert.equal(r.state.fish[0].stage, 1, 'egg hatches after 1 meal');
   assert.equal(r.event.type, 'grew');
   assert.equal(r.state.food, 19);
+  assert.equal(r.state.fish[0].movementStartedAt, T0, 'swimming starts when the egg hatches');
 
   s = feedN(r.state, id, 2);
   assert.equal(s.fish[0].stage, 2, 'baby -> medium after 2 meals');
@@ -178,7 +179,7 @@ test('no food means no feeding', () => {
   assert.equal(r.state, s);
 });
 
-test('a fish that reaches Large splits when there is room', () => {
+test('a fish that reaches Large lays an egg and stays Large', () => {
   let s = giveFood(freshState(), 50);
   const id = s.fish[0].id;
   const mealsToLarge = MEALS_TO_GROW.reduce((a, b) => a + b, 0);
@@ -189,9 +190,11 @@ test('a fish that reaches Large splits when there is room', () => {
   assert.equal(r.state.fish.length, 2);
   const parent = r.state.fish.find((f) => f.id === id);
   const child = r.state.fish.find((f) => f.id !== id);
-  assert.equal(parent.stage, 1, 'parent drops back to baby');
+  assert.equal(parent.stage, LARGE, 'parent stays Large');
+  assert.equal(parent.generation, 1);
+  assert.equal(parent.bornAt, T0);
+  assert.equal(parent.reachedLargeAt, T0);
   assert.equal(child.stage, 0, 'child starts as an egg');
-  assert.equal(parent.generation, 2);
 });
 
 function fullPondWithLarge() {

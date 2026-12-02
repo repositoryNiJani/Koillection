@@ -12,7 +12,6 @@ export const STAGES = ['Egg', 'Baby', 'Medium', 'Kid', 'Large'];
 export const LARGE = 4; // index of the last stage
 export const MEALS_TO_GROW = [1, 2, 3, 4]; // meals needed to leave Egg, Baby, Medium, Kid
 export const SPLIT_CHILD_STAGE = 0; // the new fish starts as an Egg
-export const PARENT_STAGE_AFTER_SPLIT = 1; // the parent drops back to Baby
 // --------------------------------------------------------------------------
 
 export const KOI_RARITY_TIERS = [
@@ -271,6 +270,7 @@ export function makeFish(state, now, stage = 0) {
     totalMeals: 0,
     generation: 1,
     bornAt: now,
+    movementStartedAt: stage === 0 ? null : now,
     lastFed: now, // the 3-day countdown starts here
     reachedLargeAt: null,
     varietyId: chooseKoiVariety().id,
@@ -326,8 +326,8 @@ export function tick(state, now) {
   return { state: s, events };
 }
 
-// Give one food to one fish. Eating can make it grow, and a Large fish splits
-// into two if there is room in the pond.
+// Give one food to one fish. Eating can make it grow, and a Large fish lays an
+// egg if there is room in the pond.
 export function feed(state, fishId, now) {
   const s = clone(state);
   const fish = s.fish.find((f) => f.id === fishId);
@@ -347,6 +347,7 @@ export function feed(state, fishId, now) {
     if (fish.meals >= MEALS_TO_GROW[fish.stage]) {
       fish.stage += 1;
       fish.meals = 0;
+      if (fish.stage === 1) fish.movementStartedAt = now;
       event = { type: 'grew', message: `${fish.name} grew into a ${STAGES[fish.stage]}!` };
       if (fish.stage === LARGE) fish.reachedLargeAt = now;
     }
@@ -354,16 +355,11 @@ export function feed(state, fishId, now) {
 
   if (fish.stage === LARGE && s.fish.length < MAX_FISH) {
     const child = makeFish(s, now, SPLIT_CHILD_STAGE);
-    fish.stage = PARENT_STAGE_AFTER_SPLIT;
-    fish.meals = 0;
-    fish.generation += 1;
-    fish.bornAt = now;
-    fish.reachedLargeAt = null;
     s.fish.push(child);
     s.stats.splits += 1;
     event = {
       type: 'split',
-      message: `${fish.name} split in two! Say hi to ${child.name}, a new ${STAGES[SPLIT_CHILD_STAGE].toLowerCase()}.`,
+      message: `${fish.name} laid an egg! Say hi to ${child.name}, a new ${STAGES[SPLIT_CHILD_STAGE].toLowerCase()}.`,
     };
   }
 
