@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { koiVariety, msUntilStarve, STARVE_MS } from '../game/fish.js';
+import { koiGlowColor, koiVariety, msUntilStarve, STARVE_MS } from '../game/fish.js';
 import { SPRITE_SIZE, spriteRow, spriteFilter } from '../game/sprites.js';
 import { fishPose } from '../game/movement.js';
 
@@ -34,6 +34,7 @@ export default function Pond({ fish, selectedId, onSelect }) {
 
     const frame = () => {
       const now = Date.now();
+      const t = reduceMotion ? 0 : (now - motionEpoch) / 1000;
       const { fish: list, selectedId: sel } = live.current;
       ctx.clearRect(0, 0, POND_W, POND_H);
       if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
@@ -43,6 +44,7 @@ export default function Pond({ fish, selectedId, onSelect }) {
         const { x, y, angle } = fishPose(f, reduceMotion ? motionEpoch : now);
         const variety = koiVariety(f.varietyId);
         const row = spriteRow(variety);
+        const glow = koiGlowColor(f);
 
         // hungry fish fade to grey
         const left = msUntilStarve(f, now) / STARVE_MS; // 1 = just fed, 0 = about to die
@@ -53,6 +55,10 @@ export default function Pond({ fish, selectedId, onSelect }) {
         if ('filter' in ctx) {
           const tint = f.stage === 0 ? 'none' : spriteFilter(variety);
           ctx.filter = `${tint === 'none' ? '' : tint} ${grey > 0 ? `grayscale(${grey})` : ''}`.trim() || 'none';
+        }
+        if (glow) {
+          ctx.shadowColor = glow;
+          ctx.shadowBlur = 16;
         }
         if (sprites.complete && sprites.naturalWidth) {
           ctx.drawImage(

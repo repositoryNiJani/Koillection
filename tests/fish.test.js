@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chooseKoiScale, chooseKoiVariety, effectiveTier, ensureKoiScales, ensureKoiVarieties, expectedGrindFood,
-  feed, grind, grindFoodFor, hatchEgg, koiScore, koiVariety, makeFish, makeTrophy, tick, tierForScore,
-  COLOR_POINTS, GRIND_FOOD_BY_TIER, GROUPS, GROUP_POINTS, KOI_RARITY_TIERS, KOI_SCALES, KOI_TIER_ODDS,
+  feed, grind, grindFoodFor, hatchEgg, koiGlowColor, koiScore, koiVariety, makeFish, makeTrophy, tick, tierForScore,
+  COLOR_POINTS, GRIND_FOOD_BY_TIER, GROUPS, GROUP_POINTS, KOI_GLOW_COLORS, KOI_RARITY_TIERS, KOI_SCALES, KOI_TIER_ODDS,
   KOI_VARIETIES, MAX_FISH, MEALS_TO_GROW, RARITY_STEP, STARVE_MS, LARGE, TIER_MIN_SCORE,
 } from '../src/game/fish.js';
 import { DAY_MS } from '../src/game/time.js';
@@ -99,6 +99,21 @@ test('scale points change rarity without changing saved variety or scale IDs', (
   assert.equal(effectiveTier({ varietyId: 'kohaku', scaleId: 'gin-rin' }).id, 'epic');
   assert.equal(effectiveTier({ varietyId: 'platinum-ogon', scaleId: 'gin-rin' }).id, 'divine');
   assert.equal(effectiveTier({ varietyId: 'kin-showa', scaleId: 'normal' }).id, 'legendary');
+});
+
+test('epic, legendary, mythic, and divine koi get rarity-colored glows after hatching', () => {
+  assert.deepEqual(KOI_GLOW_COLORS, {
+    epic: '#bd8cff',
+    legendary: '#ff9a3d',
+    mythic: '#ff5b61',
+    divine: '#ffdf55',
+  });
+  assert.equal(koiGlowColor({ stage: 1, varietyId: 'kohaku', scaleId: 'gin-rin' }), KOI_GLOW_COLORS.epic);
+  assert.equal(koiGlowColor({ stage: 1, varietyId: 'koromo', scaleId: 'normal' }), KOI_GLOW_COLORS.legendary);
+  assert.equal(koiGlowColor({ stage: 1, varietyId: 'koromo', scaleId: 'leather' }), KOI_GLOW_COLORS.mythic);
+  assert.equal(koiGlowColor({ stage: 1, varietyId: 'platinum-ogon', scaleId: 'gin-rin' }), KOI_GLOW_COLORS.divine);
+  assert.equal(koiGlowColor({ stage: 0, varietyId: 'platinum-ogon', scaleId: 'normal' }), null);
+  assert.equal(koiGlowColor({ stage: 1, varietyId: 'asagi', scaleId: 'normal' }), null);
 });
 
 test('existing fish, trophies, and graveyard entries keep their koi IDs', () => {

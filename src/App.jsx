@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Pond from './components/Pond.jsx';
-import { Roster, FishDetail, SpriteIcon } from './components/FishCard.jsx';
+import { Roster, FishDetail, HatchReveal, SpriteIcon } from './components/FishCard.jsx';
 import { FoodTile, TriesTile, GithubTile, ColdBoxTile } from './components/Tiles.jsx';
 import Challenge from './components/Challenge.jsx';
 import ColdBox from './components/ColdBox.jsx';
@@ -21,6 +21,7 @@ export default function App() {
   const [tab, setTab] = useState('play');
   const [tradeOpen, setTradeOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [hatchedFish, setHatchedFish] = useState(null);
   const [toast, setToast] = useState(null);
   const [now, setNow] = useState(Date.now());
   const stateRef = useRef(state);
@@ -116,6 +117,16 @@ export default function App() {
     return r;
   };
 
+  const feedFish = (id) => {
+    const before = stateRef.current.fish.find((fish) => fish.id === id);
+    const result = act(feed, id);
+    const hatched = result.state.fish.find((fish) => fish.id === id);
+    if (before?.stage === 0 && hatched?.stage === 1) {
+      setSelectedId(null);
+      setHatchedFish(hatched);
+    }
+  };
+
   const retire = (fn) => (id) => {
     act(fn, id);
     setSelectedId(null);
@@ -205,10 +216,14 @@ export default function App() {
           food={food}
           pondFull={pondFull}
           onClose={() => setSelectedId(null)}
-          onFeed={(id) => act(feed, id)}
+          onFeed={feedFish}
           onGrind={retire(grind)}
           onTrophy={retire(makeTrophy)}
         />
+      )}
+
+      {hatchedFish && (
+        <HatchReveal fish={hatchedFish} onClose={() => setHatchedFish(null)} />
       )}
 
       {tab === 'cold' && <ColdBox trophies={state.trophies} graveyard={state.graveyard} />}

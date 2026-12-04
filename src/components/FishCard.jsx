@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
-  STAGES, LARGE, MEALS_TO_GROW, effectiveTier, formatHatchChance, grindFoodFor, koiScore, koiScale, koiVariety, msUntilStarve, STARVE_MS,
+  STAGES, LARGE, MEALS_TO_GROW, effectiveTier, formatHatchChance, grindFoodFor, koiGlowColor, koiScore, koiScale, koiVariety, msUntilStarve, STARVE_MS,
 } from '../game/fish.js';
 import { fmtDuration } from '../game/time.js';
 import { SPRITE_SIZE, SHEET_COLS, SHEET_ROWS, spriteRow, spriteFilter } from '../game/sprites.js';
@@ -9,6 +9,7 @@ import { SPRITE_SIZE, SHEET_COLS, SHEET_ROWS, spriteRow, spriteFilter } from '..
 export function SpriteIcon({ stage, varietyId, scaleId, scale = 1.5, className = '' }) {
   const variety = koiVariety(varietyId);
   const size = SPRITE_SIZE * scale;
+  const glow = stage > 0 ? koiGlowColor({ stage, varietyId, scaleId }) : null;
   return (
     <span
       className={`sprite ${stage > 0 && scaleId === 'gin-rin' ? 'sparkle' : ''} ${className}`}
@@ -19,7 +20,10 @@ export function SpriteIcon({ stage, varietyId, scaleId, scale = 1.5, className =
         height: size,
         backgroundSize: `${size * SHEET_COLS}px ${size * SHEET_ROWS}px`,
         backgroundPosition: `${-stage * size}px ${-spriteRow(variety) * size}px`,
-        filter: stage === 0 ? 'none' : spriteFilter(variety),
+        filter: [
+          stage === 0 ? 'none' : spriteFilter(variety),
+          glow ? `drop-shadow(0 0 6px ${glow}) drop-shadow(0 0 14px ${glow}) drop-shadow(0 0 22px ${glow})` : '',
+        ].filter((filter) => filter && filter !== 'none').join(' ') || 'none',
       }}
     />
   );
@@ -175,6 +179,54 @@ export function FishDetail({ fish, now, food, pondFull, onClose, onFeed, onGrind
             </p>
           </div>
         )}
+      </section>
+    </dialog>
+  );
+}
+
+export function HatchReveal({ fish, onClose }) {
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    if (fish && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+  }, [fish]);
+
+  if (!fish) return null;
+
+  const variety = koiVariety(fish.varietyId);
+  const scale = koiScale(fish.scaleId);
+  const tier = effectiveTier(fish);
+  const score = koiScore(fish);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="fish-dialog hatch-dialog"
+      aria-labelledby="hatch-reveal-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) dialogRef.current.close();
+      }}
+    >
+      <section className="tile tile-plain hatch-reveal-modal">
+        <p className="hatch-congrats">Congratulations!</p>
+        <div className="hatch-reveal-art">
+          <SpriteIcon stage={1} varietyId={fish.varietyId} scaleId={fish.scaleId} scale={2.5} />
+        </div>
+        <h2 id="hatch-reveal-title">Your koi has hatched!</h2>
+        <p className="hatch-fish-name">{fish.name}</p>
+        <p className="variety-label">
+          {variety.type}, {scale.name}, <span className={`tier-label tier-${tier.id}`}>{tier.name}</span>
+        </p>
+        <p className="soft tiny variety-colors hatch-colors">
+          <KoiPattern varietyId={fish.varietyId} />
+          {variety.colors.map((color) => color.name).join(' + ')}
+        </p>
+        <p className="soft tiny">{variety.description}</p>
+        <p className="soft tiny">Score {score} · Generation {fish.generation}</p>
+        <button className="btn primary block hatch-continue" type="button" onClick={() => dialogRef.current?.close()}>
+          Meet {fish.name}
+        </button>
       </section>
     </dialog>
   );

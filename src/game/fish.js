@@ -68,6 +68,13 @@ export const TIER_MIN_SCORE = {
   divine: 6,
 };
 
+export const KOI_GLOW_COLORS = {
+  epic: '#bd8cff',
+  legendary: '#ff9a3d',
+  mythic: '#ff5b61',
+  divine: '#ffdf55',
+};
+
 export const GRIND_FOOD_BY_TIER = {
   common: 5,
   rare: 8,
@@ -193,6 +200,11 @@ export function koiScale(id) {
 
 export function effectiveTier(fish) {
   return tierForScore(koiScore(fish));
+}
+
+export function koiGlowColor(fish) {
+  if (fish.stage === 0) return null;
+  return KOI_GLOW_COLORS[effectiveTier(fish).id] || null;
 }
 
 export function koiScore(fish) {
